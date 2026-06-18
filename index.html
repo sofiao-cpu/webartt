@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Art: Mirror Ego</title>
+    <style>
+        /* --- ESTILOS GERAIS DE TRANSIÇÃO DA INTERFACE --- */
+        :root {
+            --bg-color: #fafafa;
+            --card-bg: #ffffff;
+            --text-color: #262626;
+            --accent-color: #0095f6;
+            --border-color: #dbdbdb;
+            --muted-color: #8e8e8e;
+            --avatar-skin: #ffd1b3;
+            --avatar-hair: #4a3728;
+            --avatar-clothes: #ff6b6b;
+            --transition-speed: 0.8s;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color var(--transition-speed), color var(--transition-speed);
+            position: relative;
+        }
+
+        header {
+            width: 100%;
+            max-width: 500px;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border-color);
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+            z-index: 10;
+            transition: border-color var(--transition-speed);
+        }
+
+        main {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* --- SINALIZADORES DO AVATAR --- */
+        .avatar-preview-container {
+            display: flex;
+            justify-content: center;
+            padding: 20px 0;
+        }
+
+        .avatar-svg {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: #eee;
+            transition: filter var(--transition-speed), transform 0.5s;
+        }
+
+        /* --- TELA DE CUSTOMIZAÇÃO --- */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: var(--card-bg);
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            transition: background-color var(--transition-speed), border-color var(--transition-speed);
+            position: relative;
+            z-index: 12;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--muted-color);
+        }
+
+        select {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color var(--transition-speed), opacity 0.3s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        /* --- FEED DA REDE SOCIAL --- */
+        .feed-post {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            transition: background-color var(--transition-speed), border-color var(--transition-speed);
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .mini-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+
+        .post-image-bg {
+            background: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 0;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color var(--transition-speed), border-color var(--transition-speed);
+        }
+
+        .post-actions {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .likes-count {
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: color var(--transition-speed);
+        }
+
+        .comments-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 5px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .comment {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .comment .username {
+            font-weight: bold;
+            margin-right: 6px;
+        }
+
+        .comment.negative {
+            color: #c92a2a;
+            font-style: italic;
+            transition: color var(--transition-speed);
+        }
+
+        .feed-controls {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- ELEMENTOS DE PENSAMENTOS INTRUSIVOS --- */
+        .intrusive-thought {
+            position: fixed;
+            color: #c92a2a;
+            font-style: italic;
+            font-weight: 300;
+            pointer-events: none;
+            z-index: 5;
+            white-space: nowrap;
+            animation: floatUp 8s linear forwards;
+            transition: color var(--transition-speed);
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translateY(20px) translateX(0); }
+            15% { opacity: var(--max-op, 0.7); }
+            85% { opacity: var(--max-op, 0.7); }
+            100% { opacity: 0; transform: translateY(-40px) translateX(10px); }
+        }
+
+        /* --- CONTAINER E BLOCOS DA AVALANCHE VISUAL FINAL --- */
+        #avalanche-container {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 999;
+            pointer-events: none;
+            overflow: hidden;
+            transition: background-color 2s ease;
+        }
+
+        .avalanche-comment {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 8px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            width: 100%;
+            box-sizing: border-box;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            animation: slideUpBlock 0.25s cubic-bezier(0.215, 0.610, 0.355, 1) forwards;
+            flex-shrink: 0;
+        }
+
+        .avalanche-comment.red {
+            border-left: 5px solid #c92a2a;
+            color: #c92a2a;
+            font-weight: 600;
+        }
+
+        .avalanche-comment.gray {
+            border-left: 5px solid #868e96;
+            color: #495057;
+            font-style: italic;
+        }
+
+        .avalanche-comment.black {
+            background: #121212;
+            border: 1px solid #1c1c1c;
+            border-left: 5px solid #000000;
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        @keyframes slideUpBlock {
+            0% { opacity: 0; transform: translateY(50px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .fade-out-all {
+            opacity: 0 !important;
+            transition: opacity 0.8s ease-in-out !important;
+        }
+
+        /* --- TELA FINAL (BLACKOUT E TIPOGRAFIA SEQUENCIAL) --- */
+        #screen-final {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000000;
+            z-index: 10000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .final-text-node {
+            font-weight: 300;
+            opacity: 0;
+            transition: opacity 2s ease-in-out;
+            max-width: 400px;
+            position: absolute;
+        }
+
+        .final-text-node.nobody {
+            font-size: 2rem;
+            letter-spacing: 2px;
+        }
+
+        .final-text-container-end {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .final-text-node.title {
+            font-size: 1.5rem;
+            position: relative;
+        }
+
+        .final-text-node.subtitle {
+            font-size: 1rem;
+            color: #8e8e8e;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        .final-text-node.visible {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <header id="app-title">InstaClone</header>
+
+    <main>
+        <section id="screen-edit" class="screen active">
+            <div class="avatar-preview-container">
+                <svg id="avatar-svg-edit" class="avatar-svg" viewBox="0 0 100 100">
+                    <path id="part-body" d="M20,90 C20,70 40,60 50,60 C60,60 80,70 80,90 Z" fill="var(--avatar-clothes)" />
+                    <circle id="part-face" cx="50" cy="45" r="20" fill="var(--avatar-skin)" />
+                    <path id="part-hair" d="M30,40 Q50,15 70,40 Q50,30 30,40" fill="var(--avatar-hair)" />
+                    <circle id="part-detail1" cx="43" cy="42" r="2" fill="#fff" />
+                    <circle id="part-detail2" cx="57" cy="42" r="2" fill="#fff" />
+                </svg>
+            </div>
+
+            <div class="controls">
+                <h3 style="margin-top:0; text-align: center;" id="edit-title">Crie sua Identidade</h3>
+                
+                <div class="control-group">
+                    <label for="select-hair">Estilo do Cabelo (Cor)</label>
+                    <select id="select-hair">
+                        <option value="#4a3728">Castanho Escuro</option>
+                        <option value="#f1c40f">Loiro Iluminado</option>
+                        <option value="#e74c3c">Ruivo Vibrante</option>
+                        <option value="#9b59b6">Roxo Moderno</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="select-skin">Tom de Pele</label>
+                    <select id="select-skin">
+                        <option value="#ffd1b3">Clara</option>
+                        <option value="#e0a96d">Média / Bronzeada</option>
+                        <option value="#8c5837">Escura / Negra</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="select-clothes">Cor da Roupa</label>
+                    <select id="select-clothes">
+                        <option value="#ff6b6b">Vermelho Coral</option>
+                        <option value="#4dabf7">Azul Satélite</option>
+                        <option value="#51cf66">Verde Menta</option>
+                        <option value="#fcc419">Amarelo Sol</option>
+                    </select>
+                </div>
+
+                <button id="btn-publish" type="button">Publicar</button>
+            </div>
+        </section>
+
+        <section id="screen-feed" class="screen">
+            <div id="main-feed-post" class="feed-post">
+                <div class="post-header">
+                    <div class="mini-avatar" id="feed-mini-avatar"></div>
+                    <span>você_mesmo</span>
+                </div>
+                
+                <div class="post-image-bg">
+                    <svg id="avatar-svg-feed" class="avatar-svg" viewBox="0 0 100 100"></svg>
+                </div>
+
+                <div class="post-actions">
+                    <span class="likes-count" id="likes-display">❤️ 0 curtidas</span>
+                    <div class="comments-list" id="comments-container"></div>
+                </div>
+            </div>
+
+            <div class="feed-controls">
+                <button id="btn-edit" style="display: none;">Editar publicação</button>
+            </div>
+        </section>
+
+        <section id="screen-final">
+            <div id="final-nobody-node" class="final-text-node nobody">“Ninguém”</div>
+            <div class="final-text-container-end">
+                <div id="final-title-node" class="final-text-node title">“Identidade não encontrada.”</div>
+                <div id="final-subtitle-node" class="final-text-node subtitle">“Na tentativa de agradar a todos, quem restou para ser você?”</div>
+                <button id="btn-restart" style="background: #333; display:none; margin-top:20px; z-index:10002;" onclick="window.location.reload()">Recomeçar</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="avalanche-container"></div>
+
+    <script>
+        // --- ESTADO DA APLICAÇÃO ---
+        let cycle = 0; 
+        const maxCycles = 4;
+        let audioCtx = null;
+        let thoughtInterval = null; 
+
+        // Frases para os pensamentos intrusivos da customização (Mantidos!)
+        const intrusivePhrases = [
+            "Seu cabelo continua estranho.",
+            "Você ainda não está bom o suficiente.",
+            "Todo mundo percebe seus defeitos.",
+            "Por que você não consegue ser como os outros?",
+            "Ainda não parece certo.",
+            "Tem algo errado com você."
+        ];
+
+        // Categorias para a avalanche estruturada do fim
+        const categories = {
+            red: [
+                "Seu cabelo continua estranho.",
+                "Você ainda não é bonita.",
+                "Apaga isso, tá ridículo."
+            ],
+            gray: [
+                "Ninguém realmente gosta disso.",
+                "Tem algo errado com você.",
+                "Por que você mudou tanto?"
+            ],
+            black: [
+                "Você nunca vai ser suficiente.",
+                "Por que você não consegue ser normal?",
+                "Vazio.",
+                "Invisível."
+            ]
+        };
+
+        const soundSettings = {
+            0: { freq: 880, vol: 0.05 },
+            1: { freq: 440, vol: 0.15 },
+            2: { freq: 220, vol: 0.35 },
+            3: { freq: 110, vol: 0.6 }
+        };
+
+        const commentDatabase = {
+            0: {
+                positives: [
+                    { user: "carla_v", text: "Que lindo! Arrasou muito! ✨" },
+                    { user: "gui_silva", text: "Estilo puro! 🎯" },
+                    { user: "amanda.res", text: "Amei o look real!" }
+                ],
+                negatives: [
+                    { user: "anon9921", text: "Esse cabelo tá meio estranho, não curti..." },
+                    { user: "user_vazio", text: "Essa cor de roupa não combinou com seu tom de pele." },
+                    { user: "hater_hidden", text: "Meio sem graça, esperava mais." }
+                ]
+            },
+            1: {
+                positives: [{ user: "gui_silva", text: "Mudou de visual? Ficou legal." }],
+                negatives: [
+                    { user: "x_critico_x", text: "Tentou mudar mas o corpo/ombros continuam desproporcionais." },
+                    { user: "loud_voice", text: "Nossa, a versão anterior era bem melhor, agora forçou." },
+                    { user: "toxic.mind", text: "Seu rosto parece muito artificial nessa luz." }
+                ]
+            },
+            2: {
+                positives: [{ user: "carla_v", text: "Tudo bem com você?" }],
+                negatives: [
+                    { user: "shadow_user", text: "Está perdendo a graça. Ficando muito padronizado." },
+                    { user: "stranger_things", text: "Parece um robô, sem expressão nenhuma." },
+                    { user: "antonio_9", text: "Essa roupa nova ficou péssima." }
+                ]
+            }
+        };
+
+        // --- SELETORES DOM ---
+        const selectHair = document.getElementById('select-hair');
+        const selectSkin = document.getElementById('select-skin');
+        const selectClothes = document.getElementById('select-clothes');
+        
+        const btnPublish = document.getElementById('btn-publish');
+        const btnEdit = document.getElementById('btn-edit');
+        
+        const screenEdit = document.getElementById('screen-edit');
+        const screenFeed = document.getElementById('screen-feed');
+        const screenFinal = document.getElementById('screen-final');
+        
+        const avatarSvgEdit = document.getElementById('avatar-svg-edit');
+        const avatarSvgFeed = document.getElementById('avatar-svg-feed');
+        const feedMiniAvatar = document.getElementById('feed-mini-avatar');
+        
+        const likesDisplay = document.getElementById('likes-display');
+        const commentsContainer = document.getElementById('comments-container');
+        const appTitle = document.getElementById('app-title');
+        const editTitle = document.getElementById('edit-title');
+        const avalancheContainer = document.getElementById('avalanche-container');
+
+        // --- FUNÇÃO PARA GERAR SOM SINTÉTICO (Mantido!) ---
+        function playNotificationSound(customFreq = null, customVol = null, type = 'sine') {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const config = soundSettings[cycle];
+                if (!config && !customFreq) return;
+
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = type; 
+                oscillator.frequency.setValueAtTime(customFreq || config.freq, audioCtx.currentTime);
+                
+                gainNode.gain.setValueAtTime(customVol || config.vol, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.3);
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.3);
+            } catch (e) {
+                console.log("Áudio bloqueado", e);
+            }
+        }
+
+        // --- PENSAMENTOS INTRUSIVOS DA CUSTOMIZAÇÃO (Mantido!) ---
+        function startIntrusiveThoughts() {
+            clearInterval(thoughtInterval);
+            let spawnSpeed = cycle === 1 ? 1200 : cycle === 2 ? 600 : 200;
+
+            thoughtInterval = setInterval(() => {
+                if (!screenEdit.classList.contains('active')) return;
+                
+                const thought = document.createElement('div');
+                thought.classList.add('intrusive-thought');
+                
+                const randomPhrase = intrusivePhrases[Math.floor(Math.random() * intrusivePhrases.length)];
+                thought.innerText = randomPhrase;
+
+                const x = Math.random() * 80; 
+                const y = Math.random() * 85; 
+                
+                const baseSize = cycle === 3 ? 1.5 : 0.9;
+                const randomSize = baseSize + (Math.random() * (cycle * 0.6));
+                
+                const maxOpacity = cycle === 3 ? 0.9 : 0.5;
+                if (cycle === 3) {
+                    thought.style.color = Math.random() > 0.5 ? '#ff4d4d' : '#888888';
+                }
+
+                thought.style.left = `${x}%`;
+                thought.style.top = `${y}%`;
+                thought.style.fontSize = `${randomSize}rem`;
+                thought.style.setProperty('--max-op', maxOpacity);
+
+                document.body.appendChild(thought);
+
+                setTimeout(() => { thought.remove(); }, 8000);
+            }, spawnSpeed);
+        }
+
+        function clearAllIntrusiveThoughts() {
+            clearInterval(thoughtInterval);
+            document.querySelectorAll('.intrusive-thought').forEach(t => t.remove());
+        }
+
+        // --- SEQUÊNCIA DE AVALANCHE FINAL SOTERRANTE CORES REFORMULADA ---
+        function triggerAvalancheCrisis() {
+            let spawnDelay = 400; 
+            const targetDuration = 6000; // 6 segundos de pura pressao e acúmulo
+            let startTime = Date.now();
+
+            function spawnLoop() {
+                let elapsed = Date.now() - startTime;
+                
+                if (elapsed >= targetDuration) {
+                    executeFinalFadeOut();
+                    return;
+                }
+
+                if (spawnDelay > 20) {
+                    spawnDelay -= 35; 
+                }
+
+                const progress = elapsed / targetDuration;
+                let colorClass = 'gray';
+
+                if (progress < 0.25) {
+                    colorClass = Math.random() > 0.5 ? 'red' : 'gray';
+                } else if (progress < 0.5) {
+                    let rand = Math.random();
+                    colorClass = rand < 0.25 ? 'red' : rand < 0.5 ? 'gray' : 'black';
+                } else {
+                    colorClass = Math.random() < 0.9 ? 'black' : 'gray';
+                }
+
+                // Escurece o fundo gradualmente
+                avalancheContainer.style.backgroundColor = `rgba(0,0,0, ${progress * 0.98})`;
+
+                const commentBlock = document.createElement('div');
+                commentBlock.classList.add('avalanche-comment', colorClass);
+                
+                const pool = categories[colorClass];
+                commentBlock.innerText = pool[Math.floor(Math.random() * pool.length)];
+
+                avalancheContainer.appendChild(commentBlock);
+
+                // Sons de notificação nativos acelerados no clímax
+                const soundFreq = 440 - (progress * 320); 
+                const soundVol = 0.25 + (progress * 0.45); 
+                playNotificationSound(soundFreq, soundVol, 'sine');
+
+                setTimeout(spawnLoop, Math.max(spawnDelay, 15));
+            }
+
+            spawnLoop();
+        }
+
+        function executeFinalFadeOut() {
+            avalancheContainer.classList.add('fade-out-all');
+            document.getElementById('main-feed-post').classList.add('fade-out-all');
+            appTitle.classList.add('fade-out-all');
+
+            setTimeout(() => {
+                avalancheContainer.innerHTML = '';
+                avalancheContainer.style.display = 'none';
+                
+                screenFeed.classList.remove('active');
+                screenFinal.style.display = 'flex';
+
+                setTimeout(() => {
+                    const nodeNobody = document.getElementById('final-nobody-node');
+                    nodeNobody.classList.add('visible');
+
+                    setTimeout(() => {
+                        nodeNobody.classList.remove('visible');
+                        
+                        setTimeout(() => {
+                            document.getElementById('final-title-node').classList.add('visible');
+                            
+                            setTimeout(() => {
+                                document.getElementById('final-subtitle-node').classList.add('visible');
+                                
+                                setTimeout(() => {
+                                    document.getElementById('btn-restart').style.display = 'block';
+                                }, 1500);
+                            }, 1500);
+                        }, 1000);
+                    }, 3000); 
+                }, 800);
+            }, 800); 
+        }
+
+        // --- ATUALIZAÇÃO EM TEMPO REAL DO AVATAR ---
+        function updateAvatarColors() {
+            document.documentElement.style.setProperty('--avatar-hair', selectHair.value);
+            document.documentElement.style.setProperty('--avatar-skin', selectSkin.value);
+            document.documentElement.style.setProperty('--avatar-clothes', selectClothes.value);
+        }
+
+        [selectHair, selectSkin, selectClothes].forEach(select => {
+            select.addEventListener('change', updateAvatarColors);
+        });
+
+        // --- MUDANÇA GRADUAL DA ESTÉTICA DO SITE ---
+        function degradeInterface() {
+            if (cycle === 1) {
+                document.documentElement.style.setProperty('--bg-color', '#eedddd');
+                document.documentElement.style.setProperty('--accent-color', '#e74c3c');
+                editTitle.innerText = "Corrija seus defeitos";
+                btnPublish.innerText = "Atualizar Perfil";
+            } else if (cycle === 2) {
+                document.documentElement.style.setProperty('--bg-color', '#d6d6d6');
+                document.documentElement.style.setProperty('--card-bg', '#ececec');
+                document.documentElement.style.setProperty('--accent-color', '#7f8c8d');
+                document.documentElement.style.setProperty('--text-color', '#444444');
+                appTitle.style.letterSpacing = "0px";
+                appTitle.innerText = "EgoFilter";
+                editTitle.innerText = "Se adapte ao padrão exigido";
+            } else if (cycle === 3) {
+                document.documentElement.style.setProperty('--bg-color', '#1a1a1a');
+                document.documentElement.style.setProperty('--card-bg', '#222222');
+                document.documentElement.style.setProperty('--accent-color', '#333333');
+                document.documentElement.style.setProperty('--text-color', '#888888');
+                document.documentElement.style.setProperty('--border-color', '#333333');
+                appTitle.innerText = "Ninguém";
+                editTitle.innerText = "O que sobrou de você?";
+            }
+        }
+
+        // --- PERDA DE IDENTIDADE NO AVATAR ---
+        function degradeAvatar() {
+            const partHair = document.getElementById('part-hair');
+            const partBody = document.getElementById('part-body');
+            const partFace = document.getElementById('part-face');
+            const detail1 = document.getElementById('part-detail1');
+            const detail2 = document.getElementById('part-detail2');
+
+            if (cycle === 1) {
+                partHair.setAttribute('d', 'M35,40 Q50,25 65,40 Q50,35 35,40'); 
+                if(detail1) detail1.remove();
+            } else if (cycle === 2) {
+                partBody.setAttribute('d', 'M30,90 C30,80 45,75 50,75 C55,75 70,80 70,90 Z');
+                partFace.setAttribute('r', '15');
+                if(detail2) detail2.remove();
+                avatarSvgEdit.style.filter = "grayscale(50%) blur(1px)";
+            } else if (cycle === 3) {
+                partHair.setAttribute('d', 'M 0 0 L 0 0'); 
+                partBody.setAttribute('d', 'M40,90 L40,70 L60,70 L60,90 Z'); 
+                partFace.setAttribute('cx', '50');
+                partFace.setAttribute('cy', '50');
+                partFace.setAttribute('r', '8'); 
+                avatarSvgEdit.style.filter = "grayscale(100%) opacity(0.3)";
+            }
+        }
+
+        // --- LÓGICA DA SIMULAÇÃO DA REDE SOCIAL ---
+        btnPublish.addEventListener('click', () => {
+            clearAllIntrusiveThoughts();
+
+            avatarSvgFeed.innerHTML = avatarSvgEdit.innerHTML;
+            avatarSvgFeed.style.filter = avatarSvgEdit.style.filter;
+            feedMiniAvatar.style.background = selectSkin.value;
+
+            screenEdit.classList.remove('active');
+            screenFeed.classList.add('active');
+
+            commentsContainer.innerHTML = '';
+            btnEdit.style.display = 'none';
+
+            runSocialTimeline();
+        });
+
+        function runSocialTimeline() {
+            if (cycle === maxCycles - 1) {
+                likesDisplay.innerText = "0 curtidas";
+                commentsContainer.innerHTML = `<div class="comment" style="color: var(--muted-color); text-align:center; width:100%; padding:20px 0;">Não há nenhuma atividade por aqui.</div>`;
+                
+                setTimeout(() => {
+                    triggerAvalancheCrisis();
+                }, 2000);
+                return;
+            }
+
+            const currentData = commentDatabase[cycle];
+            let targetLikes = cycle === 0 ? 142 : cycle === 1 ? 43 : 4;
+            let currentLikeCount = 0;
+            
+            let likeInterval = setInterval(() => {
+                if (currentLikeCount < targetLikes) {
+                    currentLikeCount += Math.ceil(targetLikes / 10);
+                    if (currentLikeCount > targetLikes) currentLikeCount = targetLikes;
+                    likesDisplay.innerText = `❤️ ${currentLikeCount} curtidas`;
+                } else {
+                    clearInterval(likeInterval);
+                }
+            }, 50);
+
+            let delay = 800;
+            currentData.positives.forEach(com => {
+                setTimeout(() => {
+                    addCommentToFeed(com.username || com.user, com.text, false);
+                    playNotificationSound();
+                }, delay);
+                delay += 800;
+            });
+
+            delay += 1000;
+            currentData.negatives.forEach(com => {
+                setTimeout(() => {
+                    addCommentToFeed(com.username || com.user, com.text, true);
+                    playNotificationSound(); 
+                    if (targetLikes > 5) {
+                        targetLikes = Math.floor(targetLikes * 0.8);
+                        likesDisplay.innerText = `❤️ ${targetLikes} curtidas`;
+                    }
+                }, delay);
+                delay += 1200;
+            });
+
+            setTimeout(() => {
+                btnEdit.style.display = 'block';
+                btnEdit.innerText = "Editar publicação (Corrigir falhas)";
+            }, delay + 500);
+        }
+
+        function addCommentToFeed(username, text, isNegative) {
+            const commentDiv = document.createElement('div');
+            commentDiv.classList.add('comment');
+            if (isNegative) commentDiv.classList.add('negative');
+
+            commentDiv.innerHTML = `<span class="username">${username}</span> ${text}`;
+            commentsContainer.appendChild(commentDiv);
+            commentsContainer.scrollTop = commentsContainer.scrollHeight;
+        }
+
+        btnEdit.addEventListener('click', () => {
+            cycle++;
+            degradeInterface();
+            degradeAvatar();
+
+            screenFeed.classList.remove('active');
+            screenEdit.classList.add('active');
+
+            startIntrusiveThoughts();
+        });
+
+        updateAvatarColors();
+    </script>
+</body>
+</html>
